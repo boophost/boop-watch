@@ -36,11 +36,18 @@ const weigh = (toks: string[]): number => toks.reduce((n, t) => n + t.length, 0)
  * which is enough to steal every Re:Zero episode. Charging by length makes that
  * lone short match worth only 4/9 ≈ 0.44, below the threshold, while a real
  * name-only match ("Inuyashiki - 10") still clears it. Mirrors the fix in
- * enrich.indexer-match's token matcher. */
-function overlap(candidate: string, seriesTokens: string[]): number {
+ * enrich.indexer-match's token matcher.
+ *
+ * Length weighting alone still lets one long common word carry a short title:
+ * "Moon Knight" is 6/10 "knight", so "The Exiled Heavy Knight…" scored 0.6 and
+ * Moon Knight claimed all 22 of its episodes (and so never sourced its own).
+ * A lone matching word therefore only counts when it is the title's leading
+ * word — the "Inuyashiki - 10" short-name case — never a trailing one. */
+export function overlap(candidate: string, seriesTokens: string[]): number {
   if (seriesTokens.length === 0) return 0
   const c = norm(candidate)
   const present = seriesTokens.filter((t) => c.includes(t))
+  if (seriesTokens.length > 1 && present.length === 1 && present[0] !== seriesTokens[0]) return 0
   return weigh(present) / weigh(seriesTokens)
 }
 
